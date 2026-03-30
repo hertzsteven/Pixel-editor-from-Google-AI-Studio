@@ -1,0 +1,46 @@
+{
+  "entities": {
+    "EditedImage": {
+      "title": "EditedImage",
+      "description": "An image edited and saved by a user.",
+      "type": "object",
+      "properties": {
+        "userId": {
+          "type": "string",
+          "description": "The UID of the user who owns this image."
+        },
+        "imageData": {
+          "type": "string",
+          "description": "Base64 encoded image data."
+        },
+        "filters": {
+          "type": "object",
+          "description": "The filters applied to the image.",
+          "properties": {
+            "brightness": { "type": "number" },
+            "contrast": { "type": "number" },
+            "grayscale": { "type": "number" }
+          }
+        },
+        "createdAt": {
+          "type": "string",
+          "format": "date-time",
+          "description": "When the image was saved."
+        },
+        "name": {
+          "type": "string",
+          "description": "The name of the image."
+        }
+      },
+      "required": ["userId", "imageData", "filters", "createdAt", "name"]
+    }
+  },
+  "firestore": {
+    "users/{userId}/images/{imageId}": {
+      "schema": {
+        "$ref": "#/entities/EditedImage"
+      },
+      "description": "Images saved by the user."
+    }
+  }
+}

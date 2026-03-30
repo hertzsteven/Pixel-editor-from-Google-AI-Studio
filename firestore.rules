@@ -1,0 +1,71 @@
+rules_version = '2';
+
+service cloud.firestore {
+  match /databases/{database}/documents {
+    // ===============================================================
+    // Assumed Data Model
+    // ===============================================================
+    //
+    // Collection: users/{userId}/images/{imageId}
+    // Document ID: Auto-generated
+    // Fields:
+    //   - userId: string (required) - UID of the owner
+    //   - imageData: string (required) - Base64 image data (max 900,000 chars)
+    //   - filters: map (required) - Contains brightness, contrast, grayscale (numbers)
+    //   - createdAt: timestamp (required) - When the image was saved
+    //   - name: string (required) - Name of the image (max 100 chars)
+    //
+    // ===============================================================
+    
+    // Helper Functions
+    function isAuthenticated() {
+      return request.auth != null;
+    }
+    
+    function isOwner(userId) {
+      return isAuthenticated() && request.auth.uid == userId;
+    }
+    
+    function hasRequiredFields(fields) {
+      return request.resource.data.keys().hasAll(fields);
+    }
+    
+    function hasOnlyAllowedFields(fields) {
+      return request.resource.data.keys().hasOnly(fields);
+    }
+    
+    function validStringLength(field, minLen, maxLen) {
+      return request.resource.data[field] is string &&
+        request.resource.data[field].size() >= minLen &&
+        request.resource.data[field].size() <= maxLen;
+    }
+    
+    function isValidFilters(filtersMap) {
+      return filtersMap is map &&
+             filtersMap.keys().hasOnly(['brightness', 'contrast', 'grayscale']) &&
+             filtersMap.brightness is number &&
+             filtersMap.contrast is number &&
+             filtersMap.grayscale is number;
+    }
+    
+    function isValidImage(userId) {
+      return hasOnlyAllowedFields(['userId', 'imageData', 'filters', 'createdAt', 'name']) &&
+             request.resource.data.userId == userId &&
+             validStringLength('imageData', 1, 900000) &&
+             validStringLength('name', 1, 100) &&
+             isValidFilters(request.resource.data.filters) &&
+             request.resource.data.createdAt is timestamp;
+    }
+    
+    function areImmutableFieldsUnchanged(fields) {
+      return !request.resource.data.diff(resource.data).affectedKeys().hasAny(fields);
+    }
+
+    match /users/{userId}/images/{imageId} {
+      allow read: if isOwner(userId);
+      allow create: if isOwner(userId) && isValidImage(userId);
+      allow update: if isOwner(userId) && isValidImage(userId) && areImmutableFieldsUnchanged(['userId', 'createdAt']);
+      allow delete: if isOwner(userId);
+    }
+  }
+}

@@ -1,0 +1,5 @@
+{
+  "name": "PixelForge Image Editor",
+  "description": "An online image editor to upload photos, apply filters like brightness, contrast, and grayscale, and save edits securely.",
+  "requestFramePermissions": []
+}
